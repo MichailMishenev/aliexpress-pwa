@@ -35,7 +35,7 @@ export function Header() {
   const bookingsCount = useBookingStore((s) => s.bookings.length);
   const { history, push, remove, clear } = useSearchStore();
   
-  const { isCatalogOpen, toggleCatalog, closeCatalog, openMobileSearch, searchQuery, setSearchQuery } = useUiStore();
+  const { isCatalogOpen, closeCatalog, openMobileSearch, searchQuery, setSearchQuery } = useUiStore();
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
