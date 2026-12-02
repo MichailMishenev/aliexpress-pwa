@@ -1,45 +1,63 @@
 import { useEffect, useRef } from 'react';
 import { useCartStore } from '../store/useCartStore';
+import { formatPrice } from '../utils/formatPrice';
+import {
+  notificationsSupported,
+  registerNotificationWorker,
+  requestNotificationPermission,
+  showSystemNotification,
+} from '../utils/notifications';
 
 export function useAppNotifications() {
   const cartItems = useCartStore((s) => s.items);
+  const cartItemsRef = useRef(cartItems);
   const notificationIndex = useRef(0);
 
   useEffect(() => {
-    if (!('Notification' in window)) return;
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
-  }, []);
-
-  const showNotification = (title: string, body: string) => {
-    if (Notification.permission !== 'granted') return;
-
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'SHOW_NOTIFICATION',
-        title,
-        body
-      });
-    } else {
-      new Notification(title, { body, icon: '/icon-192x192.png' });
-    }
-  };
+    cartItemsRef.current = cartItems;
+  }, [cartItems]);
 
   useEffect(() => {
-    if (Notification.permission !== 'granted') return;
+    if (!notificationsSupported()) return;
+
+    // На телефоне уведомление показывает только service worker
+    void registerNotificationWorker();
+
+    if (Notification.permission !== 'default') return;
+    const removeListeners = () => {
+      window.removeEventListener('click', askOnGesture);
+      window.removeEventListener('keydown', askOnGesture);
+    };
+
+    const askOnGesture = () => {
+      void requestNotificationPermission();
+      removeListeners();
+    };
+
+    window.addEventListener('click', askOnGesture);
+    window.addEventListener('keydown', askOnGesture);
+
+    return removeListeners;
+  }, []);
+
+  useEffect(() => {
+    if (!notificationsSupported()) return;
 
     const sendNotification = () => {
+      if (Notification.permission !== 'granted') return;
+
+      const items = cartItemsRef.current;
       const idx = notificationIndex.current % 5;
-      
-      const title = 'AliExpress Clone';
       let body = '';
 
       switch (idx) {
         case 0:
-          if (cartItems.length > 0) {
-            const total = cartItems.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
-            body = `У вас в корзине товаров на ${total} ₽. Оформите заказ со скидкой!`;
+          if (items.length > 0) {
+            const total = items.reduce(
+              (sum, i) => sum + i.product.price * i.quantity,
+              0
+            );
+            body = `У вас в корзине товаров на ${formatPrice(total)}. Оформите заказ со скидкой!`;
           } else {
             body = 'Скидки до 70% на электронику! Успейте купить.';
           }
@@ -58,16 +76,22 @@ export function useAppNotifications() {
           break;
       }
 
-      showNotification(title, body);
+      void showSystemNotification({
+        title: 'AliExpress Clone',
+        body,
+        tag: 'aliexpress-reminder',
+        url: '/',
+      });
+
       notificationIndex.current += 1;
     };
 
-    const timeout = setTimeout(sendNotification, 5000);
-    const interval = setInterval(sendNotification, 60000);
+    const timeout = window.setTimeout(sendNotification, 5000);
+    const interval = window.setInterval(sendNotification, 60000);
 
     return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
     };
-  }, [cartItems]);
+  }, []);
 }

@@ -7,6 +7,7 @@ import { formatPrice } from '../utils/formatPrice';
 import { lockScroll, unlockScroll } from '../utils/scrollLock';
 import { Button } from '../components/ui/Button';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
+import { showSystemNotification } from '../utils/notifications';
 import toast from 'react-hot-toast';
 
 export default function Cart() {
@@ -35,20 +36,12 @@ export default function Cart() {
     
     toast.success('Заказ оформлен');
 
-    if ('Notification' in window && Notification.permission === 'granted') {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({
-          type: 'SHOW_NOTIFICATION',
-          title: 'Заказ оформлен',
-          body: 'Спасибо за заказ!'
-        });
-      } else {
-        new Notification('Заказ оформлен', {
-          body: 'Спасибо за заказ!',
-          icon: '/icon-192x192.png'
-        });
-      }
-    }
+    void showSystemNotification({
+      title: 'Заказ оформлен',
+      body: 'Спасибо за заказ!',
+      tag: 'order-created',
+      url: '/orders',
+    });
 
     nav('/orders');
   };

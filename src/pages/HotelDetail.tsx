@@ -13,6 +13,7 @@ import {
 import { useState, useRef, useEffect } from 'react';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
 import { formatPrice } from '../utils/formatPrice';
+import { showSystemNotification } from '../utils/notifications';
 import { Button } from '../components/ui/Button';
 import { hotelsData } from '../data/hotels';
 import { useBookingStore } from '../store/useBookingStore';
@@ -112,20 +113,12 @@ export default function HotelDetail() {
 
       toast.success('Отель успешно забронирован!');
 
-      if ('Notification' in window && Notification.permission === 'granted') {
-        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage({
-            type: 'SHOW_NOTIFICATION',
-            title: 'Бронирование подтверждено',
-            body: `Удачи отдохнуть в отеле "${hotel.title}"!`
-          });
-        } else {
-          new Notification('Бронирование подтверждено', {
-            body: `Удачи отдохнуть в отеле "${hotel.title}"!`,
-            icon: '/icon-192x192.png'
-          });
-        }
-      }
+      void showSystemNotification({
+        title: 'Бронирование подтверждено',
+        body: `Удачи отдохнуть в отеле "${hotel.title}"!`,
+        tag: 'booking-confirmed',
+        url: '/hotels',
+      });
 
       setIsBooking(false);
       setIsSuccess(true);
