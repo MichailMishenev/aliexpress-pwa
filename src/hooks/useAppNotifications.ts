@@ -15,7 +15,21 @@ export function useAppNotifications() {
   useEffect(() => {
     if (Notification.permission !== 'granted') return;
 
-    const sendNotification = () => {
+    const sendNotification = async () => {
+      let registration: ServiceWorkerRegistration | undefined;
+
+      if ('serviceWorker' in navigator) {
+        registration = await navigator.serviceWorker.getRegistration();
+        if (!registration) {
+          registration = await navigator.serviceWorker.ready;
+        }
+      }
+
+      if (!registration) {
+        console.warn('Service Worker не зарегистрирован, уведомление не отправлено');
+        return;
+      }
+
       const idx = notificationIndex.current % 5;
 
       const title = 'AliExpress Clone';
@@ -55,7 +69,7 @@ export function useAppNotifications() {
           break;
       }
 
-      new Notification(title, { body, icon, tag });
+      await registration.showNotification(title, { body, icon, tag });
       notificationIndex.current += 1;
     };
 
