@@ -113,10 +113,18 @@ export default function HotelDetail() {
       toast.success('Отель успешно забронирован!');
 
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('Бронирование подтверждено', {
-          body: `Удачи отдохнуть в отеле "${hotel.title}"!`,
-          icon: '/icon-192x192.png',
-        });
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({
+            type: 'SHOW_NOTIFICATION',
+            title: 'Бронирование подтверждено',
+            body: `Удачи отдохнуть в отеле "${hotel.title}"!`
+          });
+        } else {
+          new Notification('Бронирование подтверждено', {
+            body: `Удачи отдохнуть в отеле "${hotel.title}"!`,
+            icon: '/icon-192x192.png'
+          });
+        }
       }
 
       setIsBooking(false);

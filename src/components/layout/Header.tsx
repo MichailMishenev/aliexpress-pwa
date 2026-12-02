@@ -1,4 +1,4 @@
-import { Search, ShoppingCart, Heart, Package, BookOpen, X, TrendingUp, Hotel, Home } from 'lucide-react';
+import { Search, ShoppingCart, Heart, Package, X, TrendingUp, Hotel, Home } from 'lucide-react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useCartStore } from '../../store/useCartStore';
@@ -54,6 +54,16 @@ export function Header() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    const handleOrientationChange = () => {
+      if (window.matchMedia("(orientation: landscape)").matches) {
+        closeCatalog();
+      }
+    };
+    window.addEventListener("resize", handleOrientationChange);
+    return () => window.removeEventListener("resize", handleOrientationChange);
+  }, [closeCatalog]);
 
   const handleCloseCatalog = () => {
     closeCatalog();
@@ -136,14 +146,6 @@ export function Header() {
             </Link>
           </div>
 
-          <button 
-            onClick={toggleCatalog}
-            className="hidden shrink-0 flex-col items-center justify-center rounded-xl bg-brand-dark px-3 py-1 transition hover:bg-red-800 lg:flex"
-          >
-            {isCatalogOpen ? <X size={20} /> : <BookOpen size={20} />}
-            <span className="mt-0.5 text-[10px] font-medium">Каталог</span>
-          </button>
-
           <div ref={searchRef} className="relative flex flex-1 items-center min-w-0">
             <form onSubmit={submit} className="relative z-50 flex w-full items-center rounded-xl bg-white p-1">
               <Search className="pointer-events-none absolute left-3 text-gray-400" size={16} />
@@ -177,7 +179,110 @@ export function Header() {
 
             {isSearchFocused && (
               <div className="absolute left-0 right-0 top-full mt-2 z-50 max-h-[60vh] overflow-y-auto rounded-xl bg-white text-gray-900 shadow-xl border">
-                {/* Контент подсказок (без изменений) */}
+                {searchQuery.trim() === '' ? (
+                  <div className="p-4">
+                    {history.length > 0 && (
+                      <div className="mb-6">
+                        <div className="mb-2 flex items-center justify-between">
+                          <h3 className="text-sm font-semibold text-gray-500">История поиска</h3>
+                          <button onClick={clear} className="text-xs text-brand hover:underline">Очистить историю</button>
+                        </div>
+                        <ul className="space-y-1">
+                          {history.map((h) => (
+                            <li key={h} className="flex items-center justify-between group">
+                              <button 
+                                onClick={() => { setSearchQuery(h); nav(`/search?q=${encodeURIComponent(h)}`); setIsSearchFocused(false); }}
+                                className="flex-1 text-left py-1.5 text-sm hover:text-brand"
+                              >
+                                {h}
+                              </button>
+                              <button onClick={() => remove(h)} className="p-1 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                                <X size={14} />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <div>
+                      <h3 className="mb-3 text-sm font-semibold text-gray-500">Рекомендации</h3>
+                      <div className="space-y-1">
+                        {defaultTags.map(tag => (
+                          <div 
+                            key={tag} 
+                            onClick={() => handleTagClick(tag)} 
+                            className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 transition"
+                          >
+                            <TrendingUp size={16} className="text-gray-400" />
+                            <span className="text-sm font-medium">{tag}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-2">
+                    {matchingTags.length > 0 && (
+                      <div className="mb-2">
+                        <h3 className="px-2 py-1 text-xs font-semibold text-gray-400 uppercase">Возможно, вы искали</h3>
+                        {matchingTags.map(tag => (
+                          <div 
+                            key={tag} 
+                            onClick={() => handleTagClick(tag)} 
+                            className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 transition"
+                          >
+                            <Search size={16} className="text-gray-400" />
+                            <span className="text-sm font-medium">{tag}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {suggestions.length > 0 && (
+                      <div>
+                        <h3 className="px-2 py-1 text-xs font-semibold text-gray-400 uppercase">Товары</h3>
+                        {suggestions.map(p => (
+                          <div key={p.id} onClick={() => handleProductClick(p.id)} className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 transition">
+                            <img src={p.image} className="h-10 w-10 rounded object-cover" alt="" />
+                            <span className="text-sm font-medium line-clamp-1">{p.title}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {fallbackTags.length > 0 && (
+                      <div className="mb-2">
+                        <h3 className="px-2 py-1 text-xs font-semibold text-gray-400 uppercase">Возможно, вы искали</h3>
+                        {fallbackTags.map(tag => (
+                          <div 
+                            key={tag} 
+                            onClick={() => handleTagClick(tag)} 
+                            className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 transition"
+                          >
+                            <Search size={16} className="text-gray-400" />
+                            <span className="text-sm font-medium">{tag}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {fallbackSuggestions.length > 0 && (
+                      <div>
+                        <h3 className="px-2 py-1 text-xs font-semibold text-gray-400 uppercase">Товары</h3>
+                        {fallbackSuggestions.map(p => (
+                          <div key={p.id} onClick={() => handleProductClick(p.id)} className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 transition">
+                            <img src={p.image} className="h-10 w-10 rounded object-cover" alt="" />
+                            <span className="text-sm font-medium line-clamp-1">{p.title}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {suggestions.length === 0 && matchingTags.length === 0 && fallbackTags.length === 0 && fallbackSuggestions.length === 0 && (
+                      <div className="p-4 text-center text-sm text-gray-500">Ничего не найдено</div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -222,7 +327,7 @@ export function Header() {
         <>
           <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={handleCloseCatalog} />
           
-          <div className="fixed left-0 right-0 top-[80px] bottom-0 z-40 bg-[#F9FAFB] shadow-2xl sm:hidden flex flex-col animate-in slide-in-from-top-4 duration-200 pb-16">
+          <div className="fixed left-0 right-0 top-[67px] bottom-0 z-40 bg-[#F9FAFB] shadow-2xl sm:hidden flex flex-col animate-in slide-in-from-top-4 duration-200 pb-[80px]">
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               <div className="rounded-xl overflow-hidden border border-gray-100 bg-white shadow-sm mb-2">
                 <Link to="/hotels" onClick={handleCloseCatalog} className="flex w-full items-center justify-between p-3.5 bg-white font-medium text-sm text-gray-900 active:bg-gray-50">

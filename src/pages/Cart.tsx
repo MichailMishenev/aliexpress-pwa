@@ -32,14 +32,22 @@ export default function Cart() {
     if (items.length === 0) return;
     createOrder(items, sum);
     clear();
-
+    
     toast.success('Заказ оформлен');
 
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Заказ оформлен', {
-        body: 'Спасибо за заказ!',
-        icon: '/icon-192x192.png',
-      });
+      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          title: 'Заказ оформлен',
+          body: 'Спасибо за заказ!'
+        });
+      } else {
+        new Notification('Заказ оформлен', {
+          body: 'Спасибо за заказ!',
+          icon: '/icon-192x192.png'
+        });
+      }
     }
 
     nav('/orders');
