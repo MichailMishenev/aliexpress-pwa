@@ -226,7 +226,7 @@ export function MobileSearch() {
             {matchingTags.length > 0 && (
               <div>
                 <h3 className="mb-2 text-xs font-semibold text-gray-400 uppercase">
-                  Возможно, вы искали
+                  Вы искали
                 </h3>
                 <div className="space-y-2">
                   {matchingTags.map((tag) => (
